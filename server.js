@@ -434,6 +434,116 @@ app.put("/api/reports/:id/comment", requireRole("mentor"), async (req, res) => {
     }
 });
 
+app.get("/api/dashboard", requireRole("mentor"), async (req, res) => {
+    try {
+        const [statusRows] = await pool.query(
+            "SELECT status, COUNT(*) AS total FROM applications GROUP BY status"
+        );
+        const applications = { pending: 0, approved: 0, rejected: 0 };
+        statusRows.forEach((row) => {
+            applications[row.status] = Number(row.total);
+        });
+
+        const [[reportRow]] = await pool.query(
+            "SELECT COUNT(*) AS total, COALESCE(SUM(mentor_comment IS NULL), 0) AS no_comment FROM progress_reports"
+        );
+
+        const [[noApplicationRow]] = await pool.query(
+            "SELECT COUNT(*) AS total FROM students s WHERE NOT EXISTS (SELECT 1 FROM applications a WHERE a.student_id = s.id)"
+        );
+
+        const [[evaluationRow]] = await pool.query(
+            "SELECT COUNT(*) AS total, AVG(score) AS average FROM evaluations"
+        );
+
+        const [companies] = await pool.query(
+            `SELECT c.name, COUNT(a.id) AS total
+             FROM companies c
+             LEFT JOIN applications a ON a.company_id = c.id
+             GROUP BY c.id, c.name
+             ORDER BY total DESC, c.name`
+        );
+
+        res.json({
+            applications,
+            reports: {
+                total: Number(reportRow.total),
+                noComment: Number(reportRow.no_comment)
+            },
+            studentsWithoutApplication: Number(noApplicationRow.total),
+            evaluations: {
+                total: Number(evaluationRow.total),
+                average: evaluationRow.average === null
+                    ? null
+                    : Number(Number(evaluationRow.average).toFixed(1))
+            },
+            companies: companies.map((c) => ({ name: c.name, total: Number(c.total) }))
+        });
+    } catch (error) {
+        console.error(error.message);
+        res.status(500).json({ error: "ดึงข้อมูลไม่สำเร็จ" });
+    }
+});
+
+app.get("/api/evaluations", async (req, res) => {
+    const user = req.session.user;
+
+    try {
+        let sql = `
+            SELECT a.id AS application_id, s.full_name AS student_name, s.student_code,
+                   c.name AS company_name, e.score, e.comment
+            FROM applications a
+            JOIN students s ON a.student_id = s.id
+            JOIN companies c ON a.company_id = c.id
+            LEFT JOIN evaluations e ON e.application_id = a.id
+            WHERE a.status = 'approved'
+        `;
+        const params = [];
+
+        if (user.role !== "mentor") {
+            sql += " AND a.student_id = ?";
+            params.push(user.student_id);
+        }
+
+        sql += " ORDER BY a.id DESC";
+
+        const [rows] = await pool.query(sql, params);
+        res.json(rows);
+    } catch (error) {
+        console.error(error.message);
+        res.status(500).json({ error: "ดึงข้อมูลไม่สำเร็จ" });
+    }
+});
+
+app.put("/api/evaluations/:applicationId", requireRole("mentor"), async (req, res) => {
+    const score = Number(req.body.score);
+    const comment = (req.body.comment || "").trim();
+
+    if (!Number.isInteger(score) || score < 0 || score > 100) {
+        return res.status(400).json({ error: "คะแนนต้องเป็นจำนวนเต็ม 0-100" });
+    }
+
+    try {
+        const [apps] = await pool.query(
+            "SELECT id FROM applications WHERE id = ? AND status = 'approved'",
+            [req.params.applicationId]
+        );
+        if (apps.length === 0) {
+            return res.status(404).json({ error: "ไม่พบใบสมัครที่อนุมัติแล้ว" });
+        }
+
+        await pool.query(
+            `INSERT INTO evaluations (application_id, score, comment)
+             VALUES (?, ?, ?) AS new_row
+             ON DUPLICATE KEY UPDATE score = new_row.score, comment = new_row.comment`,
+            [req.params.applicationId, score, comment || null]
+        );
+        res.json({ message: "บันทึกผลประเมินสำเร็จ" });
+    } catch (error) {
+        console.error(error.message);
+        res.status(500).json({ error: "บันทึกผลประเมินไม่สำเร็จ" });
+    }
+});
 
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);

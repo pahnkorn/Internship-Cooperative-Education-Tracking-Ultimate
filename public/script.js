@@ -15,6 +15,10 @@ async function loadUser() {
         currentUser = await response.json();
         const roleThai = currentUser.role === "student" ? "นักศึกษา" : "พี่เลี้ยง";
         userName.textContent = `${currentUser.username} (${roleThai})`;
+        const dashboardLink = document.getElementById("dashboardLink");
+        if (currentUser.role === "mentor" && dashboardLink) {
+            dashboardLink.hidden = false;
+        }
 
         const addPanel = document.getElementById("addStudentPanel");
         if (currentUser.role !== "mentor" && addPanel) {

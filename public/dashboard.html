@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ภาพรวมระบบ | Internship Tracking</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">Internship Tracking</div>
+    <div class="user-area">
+        <a href="index.html" class="nav-link">หน้าหลัก</a>
+        <a href="companies.html" class="nav-link">สถานประกอบการ</a>
+        <a href="applications.html" class="nav-link">การสมัครฝึกงาน</a>
+        <a href="reports.html" class="nav-link">รายงานความคืบหน้า</a>
+        <a href="evaluations.html" class="nav-link">ผลประเมิน</a>
+        <span id="userName" class="user-name"></span>
+        <form method="POST" action="/logout">
+            <button type="submit" class="logout-btn">ออกจากระบบ</button>
+        </form>
+    </div>
+</header>
+
+<main class="container">
+    <h1>ภาพรวมระบบ</h1>
+    <p id="errorMessage" class="form-message error"></p>
+
+    <h2 class="section-title">ใบสมัครฝึกงานตามสถานะ</h2>
+    <section class="stats">
+        <article class="card">
+            <p>รอตรวจสอบ</p>
+            <h2 id="pendingCount">-</h2>
+        </article>
+        <article class="card">
+            <p>อนุมัติ</p>
+            <h2 id="approvedCount">-</h2>
+        </article>
+        <article class="card">
+            <p>ไม่อนุมัติ</p>
+            <h2 id="rejectedCount">-</h2>
+        </article>
+    </section>
+
+    <h2 class="section-title">รายงานและนักศึกษา</h2>
+    <section class="stats">
+        <article class="card">
+            <p>รายงานทั้งหมด</p>
+            <h2 id="reportTotal">-</h2>
+        </article>
+        <article class="card">
+            <p>รายงานที่ยังไม่มีความเห็น</p>
+            <h2 id="reportNoComment">-</h2>
+        </article>
+        <article class="card">
+            <p>นักศึกษาที่ยังไม่สมัครฝึกงาน</p>
+            <h2 id="noApplicationCount">-</h2>
+        </article>
+    </section>
+
+    <h2 class="section-title">ผลประเมิน</h2>
+    <section class="stats">
+        <article class="card">
+            <p>ประเมินแล้ว (ราย)</p>
+            <h2 id="evaluationTotal">-</h2>
+        </article>
+        <article class="card">
+            <p>คะแนนเฉลี่ย</p>
+            <h2 id="evaluationAverage">-</h2>
+        </article>
+    </section>
+
+    <section class="panel">
+        <h2>ใบสมัครแยกตามสถานประกอบการ</h2>
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>สถานประกอบการ</th>
+                <th>จำนวนใบสมัคร</th>
+            </tr>
+            </thead>
+            <tbody id="companyTableBody">
+            <tr><td colspan="2">กำลังโหลด...</td></tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<script src="dashboard.js"></script>
+</body>
+</html>
+
